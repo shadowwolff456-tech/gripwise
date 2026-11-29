@@ -109,6 +109,11 @@ base64 -w0 gripwise.jks   # paste the output as ANDROID_KEYSTORE_BASE64
 
 Then add `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`gripwise`) and `ANDROID_KEY_PASSWORD`. Keep the `.jks` file safe. Switching keys means one more uninstall and reinstall.
 
+## Contributors
+
+- [@shadowwolff456-tech](https://github.com/shadowwolff456-tech): project owner
+- Muhammad Ibrahim bin Rusli ([@ismibaim-dev](https://github.com/ismibaim-dev)): Android app development
+
 ## Disclaimer
 
 Gripwise supports, and does not replace, advice from your doctor or physiotherapist. Stop any exercise that causes tingling, numbness or pain.
