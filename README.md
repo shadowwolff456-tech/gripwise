@@ -11,7 +11,7 @@ Android app for the Gripwise smart glove, a final year project at UiTM Shah Alam
 
 ## Download and install
 
-1. On your Android phone, open the [latest release](https://github.com/ismibaim-dev/tangan-itik/releases/latest) and download `gripwise-vX.Y.Z.apk`.
+1. On your Android phone, open the [latest release](https://github.com/shadowwolff456-tech/gripwise/releases/latest) and download `gripwise-vX.Y.Z.apk`.
 2. Open the file. If Android asks, allow your browser or Files app to install unknown apps.
 3. Open **Gripwise**.
 
@@ -67,7 +67,7 @@ ESP32 glove ──SPP, 1 line / 400 ms──▶ BluetoothGlove ──▶ PacketP
 The firmware sends no battery level, so the app doesn't show one.
 
 ```
-app/src/main/java/io/github/ismibaimdev/gripwise/
+app/src/main/java/io/github/shadowwolff456tech/gripwise/
   glove/        Bluetooth link, demo glove, line parser
   processing/   calibration, smoothing, session engine
   exercises/    exercise steps, targets and pictograms

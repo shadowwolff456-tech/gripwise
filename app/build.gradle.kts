@@ -10,11 +10,11 @@ plugins {
 val keystorePath: String? = System.getenv("ANDROID_KEYSTORE_PATH")
 
 android {
-    namespace = "io.github.ismibaimdev.gripwise"
+    namespace = "io.github.shadowwolff456tech.gripwise"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "io.github.ismibaimdev.gripwise"
+        applicationId = "io.github.shadowwolff456tech.gripwise"
         minSdk = 26
         targetSdk = 35
         versionCode = (project.findProperty("appVersionCode") as String?)?.toInt() ?: 30000

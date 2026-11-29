@@ -1,6 +1,6 @@
 # Gripwise design handoff
 
-The approved Gripwise app design that the Android app in `app/` is built from. The tokens now live in `app/src/main/java/io/github/ismibaimdev/gripwise/ui/theme/`.
+The approved Gripwise app design that the Android app in `app/` is built from. The tokens now live in `app/src/main/java/io/github/shadowwolff456tech/gripwise/ui/theme/`.
 
 - Live design canvas: https://claude.ai/artifact/7YaEm2HJYysJ3Jrbrbqxtv
 - Clickable simulator: https://claude.ai/artifact/EfTRGjDz4tfL4AShmhbksy (also `simulator.html` here, opens offline)
