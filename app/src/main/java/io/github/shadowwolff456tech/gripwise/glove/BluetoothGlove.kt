@@ -34,7 +34,7 @@ import java.util.concurrent.atomic.AtomicLong
  * Classic Bluetooth (SPP) link to the ESP32 "Gripwise_Glove".
  *
  * Finds the glove among paired devices, or discovers it, opens an RFCOMM socket and reads one
- * line every ~400 ms. If no line arrives for 3.5 s it treats the link as lost and keeps
+ * line every ~170 ms. If no line arrives for 3.5 s it treats the link as lost and keeps
  * reconnecting with a growing delay until [stop] is called.
  */
 @SuppressLint("MissingPermission") // every entry point checks GlovePermissions first

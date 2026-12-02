@@ -20,13 +20,41 @@ const int INDEX_PIN  = 33;
 const int MIDDLE_PIN = 34;
 const int RING_PIN   = 35;
 
-// 2. Wrist MPU6050 Thresholds
+// 2. Flex Sensor Smoothing & Sensitivity Settings
+const int ADC_SAMPLES = 16;          // Number of readings averaged per sensor
+const int FLEX_DEADBAND = 25;        // Ignore changes smaller than this ADC count
+
+int lastThumbVal  = -1;
+int lastIndexVal  = -1;
+int lastMiddleVal = -1;
+int lastRingVal   = -1;
+
+// 3. Wrist MPU6050 Thresholds
 const float WRIST_TILT_THRESHOLD = 4.5; // m/s^2
 const float GYRO_MOVE_THRESHOLD  = 1.0; // rad/s
+
+int readSmoothFlex(int pin, int &lastStableVal) {
+  long sum = 0;
+  for (int i = 0; i < ADC_SAMPLES; i++) {
+    sum += analogRead(pin);
+    delayMicroseconds(250);
+  }
+  int avgVal = (int)(sum / ADC_SAMPLES);
+
+  // Lock to previous value if the change is within normal noise deadband
+  if (lastStableVal < 0 || abs(avgVal - lastStableVal) >= FLEX_DEADBAND) {
+    lastStableVal = avgVal;
+  }
+  return lastStableVal;
+}
 
 void setup() {
   Serial.begin(115200);
   delay(1000);
+
+  // Set 12-bit ADC width and 11dB attenuation for full ~0-3.3V range
+  analogReadResolution(12);
+  analogSetAttenuation(ADC_11db);
 
   // Start Classic Bluetooth
   SerialBT.begin("Gripwise_Glove");
@@ -59,11 +87,11 @@ void setup() {
 }
 
 void loop() {
-  // --- STEP 1: READ FLEX SENSORS ---
-  int thumbVal  = analogRead(THUMB_PIN);
-  int indexVal  = analogRead(INDEX_PIN);
-  int middleVal = analogRead(MIDDLE_PIN);
-  int ringVal   = analogRead(RING_PIN);
+  // --- STEP 1: READ & SMOOTH FLEX SENSORS ---
+  int thumbVal  = readSmoothFlex(THUMB_PIN, lastThumbVal);
+  int indexVal  = readSmoothFlex(INDEX_PIN, lastIndexVal);
+  int middleVal = readSmoothFlex(MIDDLE_PIN, lastMiddleVal);
+  int ringVal   = readSmoothFlex(RING_PIN, lastRingVal);
 
   // --- STEP 2: READ MPU6050 DIRECTLY ---
   float accelX = 0.0, accelY = 0.0;
@@ -135,5 +163,5 @@ void loop() {
     }
   }
 
-  delay(400);
+  delay(150);
 }
