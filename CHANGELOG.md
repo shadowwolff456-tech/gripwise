@@ -3,6 +3,13 @@
 All notable changes to Gripwise are listed here. Versions follow [semantic versioning](https://semver.org/).
 The release workflow publishes each version's section below as its GitHub release notes.
 
+## [Unreleased]
+
+### Changed
+
+- **Glove firmware:** each finger is now the average of 16 ADC readings with a 25-count deadband, so readings stop flickering when the hand is still. ADC is set explicitly to 12-bit, 11 dB (the same range as before, so saved calibrations still work). The glove now sends a line about every 170 ms instead of 400 ms, so the bars react faster. The output format is unchanged, so the app reads it as before.
+- **Demo glove:** sends frames at the new firmware rate, with its movement scaled so it feels the same as before.
+
 ## [3.0.0] - 2026-11-26
 
 Gripwise is rebuilt as a native Android app that connects to the Gripwise smart glove over Bluetooth and guides each exercise hands-free.

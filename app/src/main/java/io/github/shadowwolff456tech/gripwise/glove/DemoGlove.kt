@@ -16,7 +16,7 @@ import kotlin.random.Random
 
 /**
  * A simulated glove for demos and for trying the app without hardware.
- * It produces the same raw frames as the firmware (every 400 ms) and moves toward whatever pose
+ * It produces the same raw frames as the firmware (about every 170 ms) and moves toward whatever pose
  * the current screen asks for, with a little lag and noise. Sometimes one finger lags behind for
  * a couple of seconds so the corrective hints can be seen.
  */
@@ -29,6 +29,13 @@ class DemoGlove(private val scope: CoroutineScope) : GloveSource {
         /** Raw ADC at 0 % and 100 % bend for the demo hand (bending lowers the reading). */
         val OPEN = intArrayOf(2900, 3100, 3000, 2950)
         val FIST = intArrayOf(1500, 1300, 1250, 1400)
+
+        /** Matches the firmware loop: 4 sensors x 16 ADC samples (~16 ms) + delay(150). */
+        const val FRAME_MS = 170L
+
+        /** Per-frame easing, scaled so the hand moves as fast in real time as it did at 400 ms frames. */
+        private val FINGER_EASE = 1f - Math.pow(0.45, FRAME_MS / 400.0).toFloat()
+        private val TILT_EASE = 1f - Math.pow(0.5, FRAME_MS / 400.0).toFloat()
     }
 
     private val _status = MutableStateFlow<GloveStatus>(GloveStatus.Idle)
@@ -60,7 +67,7 @@ class DemoGlove(private val scope: CoroutineScope) : GloveSource {
             _status.value = GloveStatus.Connected("Demo glove", demo = true)
             while (isActive) {
                 emitFrame()
-                delay(400)
+                delay(FRAME_MS)
             }
         }
     }
@@ -77,10 +84,10 @@ class DemoGlove(private val scope: CoroutineScope) : GloveSource {
         for (i in 0..3) {
             var target = p.fingers.getOrElse(i) { 15f }
             if (lagging && i == laggard) target = (target * 0.62f).coerceAtLeast(target - 30f)
-            current[i] += (target - current[i]) * 0.55f + (rnd.nextFloat() - 0.5f) * 3f
+            current[i] += (target - current[i]) * FINGER_EASE + (rnd.nextFloat() - 0.5f) * 3f
             current[i] = current[i].coerceIn(0f, 100f)
         }
-        tilt += (p.tiltDeg - tilt) * 0.5f + (rnd.nextFloat() - 0.5f) * 2f
+        tilt += (p.tiltDeg - tilt) * TILT_EASE +(rnd.nextFloat() - 0.5f) * 2f
         val raw = IntArray(4) { i -> (OPEN[i] + (FIST[i] - OPEN[i]) * current[i] / 100f + (rnd.nextFloat() - 0.5f) * 16f).toInt().coerceIn(0, 4095) }
         val ax = (9.81 * sin(tilt * PI / 180.0)).toFloat()
         val ay = (rnd.nextFloat() - 0.5f) * 0.4f

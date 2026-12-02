@@ -21,7 +21,7 @@ You need Android 8.0 or newer with Bluetooth. Each APK has a matching `.sha256` 
 
 ## Connect the glove
 
-1. Flash `firmware/gripwise_glove.ino` to the ESP32 (it is the calibrated sketch, unchanged). It works with `csvAppMode` set to `false` or `true`.
+1. Flash `firmware/gripwise_glove.ino` to the ESP32. It averages 16 ADC readings per finger and ignores changes under 25 counts, so the bend bars hold steady when your hand is still. It works with `csvAppMode` set to `false` or `true`.
 2. Power the glove on. It shows up as **Gripwise_Glove** (Classic Bluetooth).
 3. Optional but faster: pair it in your phone's Bluetooth settings.
 4. In the app, tap **Get started**, enter your first name, then tap **Allow Bluetooth** (Android calls it *Nearby devices*). The app finds the glove and shows live readings from all 5 sensors.
@@ -52,7 +52,7 @@ On the welcome screen tap **Try with the demo glove**, or switch on Profile > De
 ## How it works
 
 ```
-ESP32 glove ──SPP, 1 line / 400 ms──▶ BluetoothGlove ──▶ PacketParser ──▶ GripwiseProcessor ──▶ SessionEngine ──▶ Room
+ESP32 glove ──SPP, 1 line / ~170 ms─▶ BluetoothGlove ──▶ PacketParser ──▶ GripwiseProcessor ──▶ SessionEngine ──▶ Room
   4 flex sensors (raw 0–4095)          finds, connects,   readable or CSV   calibration → % bend,   hold timer,       sessions, steps,
   MPU6050 accel X/Y (m/s²)             reconnects         line → frame      smoothing, wrist angle  auto-advance      symptoms, raw frames
 ```
