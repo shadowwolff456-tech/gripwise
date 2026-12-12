@@ -17,14 +17,17 @@ data class StepEval(
     val hasData: Boolean,
 )
 
-/** Checks the live reading against one step's targets and builds the corrective hint. */
-fun evaluate(step: Step, r: LiveReading?): StepEval {
+/**
+ * Checks the live reading against one step's targets and builds the corrective hint.
+ * [marginPct] and [marginDeg] widen every zone by that much on both sides (used while a hold is running).
+ */
+fun evaluate(step: Step, r: LiveReading?, marginPct: Float = 0f, marginDeg: Float = 0f): StepEval {
     var message: String? = null
     var wrist: WristEval? = null
     if (step.checksWrist) {
         val lo = step.wristLo!!; val hi = step.wristHi!!
         val t = r?.tiltDeg ?: 0f
-        val ok = r != null && t in lo..hi
+        val ok = r != null && t in (lo - marginDeg)..(hi + marginDeg)
         if (r != null && !ok) message = if (t < lo) "Hand: tilt it a little higher." else "Hand: tilt it a little lower."
         val base = when {
             abs(t) <= 3f -> "Level"
@@ -35,7 +38,7 @@ fun evaluate(step: Step, r: LiveReading?): StepEval {
     }
     val bars = step.targets.map { target ->
         val v = if (r == null) 0f else target.fingers.map { r.fingers[it] }.average().toFloat()
-        val ok = r != null && v >= target.lo && v <= target.hi
+        val ok = r != null && v >= target.lo - marginPct && v <= target.hi + marginPct
         val low = target.hi <= 30f
         val hint = when {
             r == null || ok -> null
@@ -63,8 +66,9 @@ fun evaluate(step: Step, r: LiveReading?): StepEval {
  * The hands-free session state machine. Call [tick] regularly with the latest reading.
  * When every target is in zone the hold counts down; leaving the zone for more than a short
  * grace period restarts it. A finished hold moves to the next step on its own.
+ * [sensitivity] sets the grace period and how much drift is allowed once a hold has started.
  */
-class SessionEngine(val exercise: Exercise, startRound: Int = 1, private val graceMs: Long = 800) {
+class SessionEngine(val exercise: Exercise, startRound: Int = 1, var sensitivity: Sensitivity = Sensitivity.DEFAULT) {
     sealed interface Event {
         data object StepDone : Event
         data object RoundDone : Event
@@ -90,14 +94,25 @@ class SessionEngine(val exercise: Exercise, startRound: Int = 1, private val gra
     val moreRounds: Boolean get() = round < exercise.rounds
     val holdsTarget: Int get() = exercise.rounds * stepCount
 
+    /** True once the countdown has started for this step. */
+    val holding: Boolean get() = holdLeftMs < holdMs
+
+    /**
+     * Evaluates the current step. Getting into the pose needs the real zone; once the hold is running,
+     * the zone gets the sensitivity's margin so small wobbles don't break it (hysteresis).
+     */
+    fun evaluateNow(reading: LiveReading?): StepEval =
+        if (holding) evaluate(currentStep, reading, sensitivity.marginPct, sensitivity.marginDeg)
+        else evaluate(currentStep, reading)
+
     fun tick(dtMs: Long, reading: LiveReading?, blocked: Boolean): Event? {
         if (paused || blocked || roundDone) return null
         reading?.fingers?.forEachIndexed { i, v -> if (v > best[i]) best[i] = v }
-        val ev = evaluate(currentStep, reading)
+        val ev = evaluateNow(reading)
         totalMs[step] += dtMs
         if (!ev.allOk) {
             outMs += dtMs
-            if (outMs > graceMs) holdLeftMs = holdMs
+            if (outMs > sensitivity.graceMs) holdLeftMs = holdMs
             return null
         }
         outMs = 0

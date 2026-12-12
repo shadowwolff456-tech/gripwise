@@ -47,8 +47,24 @@ const val G = 9.81f
 
 fun tiltDegrees(ax: Float): Float = (asin((ax / G).coerceIn(-1f, 1f).toDouble()) * 180.0 / PI).toFloat()
 
+/**
+ * How strictly a held pose is judged. Lower is calmer and more forgiving.
+ *  - [smoothing]: weight of each new frame in the running average (lower = steadier bars, a little slower)
+ *  - [marginPct] / [marginDeg]: once a hold has started, how far a finger (in %) or the wrist (in degrees)
+ *    may drift past the zone edge and still count as in. Entering a pose always needs the real zone.
+ *  - [graceMs]: how long you can be out before the hold countdown restarts
+ */
+enum class Sensitivity(val label: String, val smoothing: Float, val marginPct: Float, val marginDeg: Float, val graceMs: Long) {
+    Low("Low", smoothing = 0.2f, marginPct = 10f, marginDeg = 8f, graceMs = 2000),
+    Medium("Medium", smoothing = 0.35f, marginPct = 5f, marginDeg = 4f, graceMs = 1200),
+    /** The original behaviour: light smoothing, no slack. */
+    High("High", smoothing = 0.5f, marginPct = 0f, marginDeg = 0f, graceMs = 800);
+
+    companion object { val DEFAULT = Medium }
+}
+
 /** Smooths raw frames and converts them with the saved calibration. Not thread-safe; use from one collector. */
-class GripwiseProcessor(private val alpha: Float = 0.5f) {
+class GripwiseProcessor(@Volatile var alpha: Float = Sensitivity.DEFAULT.smoothing) {
     private var smooth: FloatArray? = null
     private var smoothAx = 0f
 
