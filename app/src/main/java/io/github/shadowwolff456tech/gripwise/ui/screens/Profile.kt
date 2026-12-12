@@ -57,6 +57,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.shadowwolff456tech.gripwise.BuildConfig
 import io.github.shadowwolff456tech.gripwise.data.ThemeMode
 import io.github.shadowwolff456tech.gripwise.glove.GloveStatus
+import io.github.shadowwolff456tech.gripwise.processing.Sensitivity
 import io.github.shadowwolff456tech.gripwise.ui.LocalContainer
 import io.github.shadowwolff456tech.gripwise.ui.components.Body
 import io.github.shadowwolff456tech.gripwise.ui.components.BottomBar
@@ -134,6 +135,18 @@ fun ProfileScreen(onTab: (Tab) -> Unit, onGlove: () -> Unit, onExport: () -> Uni
                 Divider()
                 SwitchRow(GwIcons.Play, "Demo glove", "Simulated readings, for trying the app without hardware", s.demoMode) { on -> scope.launch { container.settings.setDemo(on) } }
             }
+
+            Section("Tracking sensitivity")
+            Segmented(Sensitivity.entries.map { it.label }, s.sensitivity.ordinal, { i -> scope.launch { container.settings.setSensitivity(Sensitivity.entries[i]) } })
+            Spacer(Modifier.height(8.dp))
+            Small(
+                when (s.sensitivity) {
+                    Sensitivity.Low -> "Most forgiving. Small wobbles won't break a hold. Good if a pose is hard to keep still."
+                    Sensitivity.Medium -> "Balanced. A little slack once you're holding a pose."
+                    Sensitivity.High -> "Strictest. Every small movement counts."
+                },
+                color = c.text2, size = 13,
+            )
 
             Section("Reminders")
             GwCard(padding = 4.dp) {

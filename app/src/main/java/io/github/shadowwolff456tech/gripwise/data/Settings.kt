@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import io.github.shadowwolff456tech.gripwise.processing.Calibration
+import io.github.shadowwolff456tech.gripwise.processing.Sensitivity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -31,6 +32,7 @@ data class Settings(
     val remindersOn: Boolean = true,
     val reminders: ReminderTimes = ReminderTimes(),
     val calibration: Calibration = Calibration.DEFAULT,
+    val sensitivity: Sensitivity = Sensitivity.DEFAULT,
 )
 
 private val Context.store by preferencesDataStore(name = "gripwise_settings")
@@ -51,6 +53,7 @@ class SettingsRepository(private val context: Context) {
         val calFist = (0..3).map { intPreferencesKey("cal_fist_$it") }
         val calAx = floatPreferencesKey("cal_ax")
         val calAt = longPreferencesKey("cal_at")
+        val sensitivity = stringPreferencesKey("sensitivity")
     }
 
     val flow: Flow<Settings> = context.store.data.map { it.toSettings() }.distinctUntilChanged()
@@ -74,6 +77,7 @@ class SettingsRepository(private val context: Context) {
             remindersOn = this[K.remindersOn] ?: true,
             reminders = ReminderTimes(this[K.morning] ?: r.morning, this[K.afternoon] ?: r.afternoon, this[K.evening] ?: r.evening),
             calibration = cal,
+            sensitivity = runCatching { Sensitivity.valueOf(this[K.sensitivity] ?: "") }.getOrDefault(Sensitivity.DEFAULT),
         )
     }
 
@@ -82,6 +86,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun setOnboarded(v: Boolean) = context.store.edit { it[K.onboarded] = v }
     suspend fun setTheme(m: ThemeMode) = context.store.edit { it[K.theme] = m.name }
     suspend fun setDemo(v: Boolean) = context.store.edit { it[K.demo] = v }
+    suspend fun setSensitivity(s: Sensitivity) = context.store.edit { it[K.sensitivity] = s.name }
     suspend fun setSound(v: Boolean) = context.store.edit { it[K.sound] = v }
     suspend fun setRemindersOn(v: Boolean) = context.store.edit { it[K.remindersOn] = v }
     suspend fun setReminder(slot: String, minutes: Int) = context.store.edit {

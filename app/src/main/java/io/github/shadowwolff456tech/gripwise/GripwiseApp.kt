@@ -63,6 +63,9 @@ class AppContainer(app: Application) {
             settings.flow.map { it.calibration }.distinctUntilChanged().collect { calibration = it; processor.reset() }
         }
         scope.launch {
+            settings.flow.map { it.sensitivity }.distinctUntilChanged().collect { processor.alpha = it.smoothing }
+        }
+        scope.launch {
             settings.flow.distinctUntilChanged { a, b -> a.reminders == b.reminders && a.remindersOn == b.remindersOn && a.onboarded == b.onboarded }
                 .collect { reminders.reschedule(it) }
         }

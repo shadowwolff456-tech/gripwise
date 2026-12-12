@@ -74,7 +74,6 @@ import io.github.shadowwolff456tech.gripwise.glove.DemoGlove
 import io.github.shadowwolff456tech.gripwise.glove.GloveStatus
 import io.github.shadowwolff456tech.gripwise.processing.SessionEngine
 import io.github.shadowwolff456tech.gripwise.processing.StepEval
-import io.github.shadowwolff456tech.gripwise.processing.evaluate
 import io.github.shadowwolff456tech.gripwise.ui.LocalContainer
 import io.github.shadowwolff456tech.gripwise.ui.components.Body
 import io.github.shadowwolff456tech.gripwise.ui.components.CircleButton
@@ -138,7 +137,12 @@ class SessionViewModel(private val c: AppContainer, exerciseId: String, private 
     val ui = _ui.asStateFlow()
 
     init {
-        viewModelScope.launch { sound = c.settings.flow.first().soundCue; publish() }
+        viewModelScope.launch {
+            val st = c.settings.flow.first()
+            sound = st.soundCue
+            engine.sensitivity = st.sensitivity
+            publish()
+        }
         if (c.glove.status.value !is GloveStatus.Connected) c.glove.connect()
         pushDemoPose()
         viewModelScope.launch {
@@ -171,7 +175,7 @@ class SessionViewModel(private val c: AppContainer, exerciseId: String, private 
         val r = c.reading.value?.takeIf { System.currentTimeMillis() - it.frame.timeMs < 3_500 }
         return SessionUi(
             exercise = exercise, step = engine.step, round = engine.round, holdLeftMs = engine.holdLeftMs,
-            eval = evaluate(engine.currentStep, r), paused = engine.paused, roundDone = engine.roundDone, moreRounds = engine.moreRounds,
+            eval = engine.evaluateNow(r), paused = engine.paused, roundDone = engine.roundDone, moreRounds = engine.moreRounds,
             disconnected = status !is GloveStatus.Connected,
             reconnecting = status is GloveStatus.Scanning || status is GloveStatus.Connecting || status is GloveStatus.Lost,
             needsSetup = status is GloveStatus.NoPermission || status is GloveStatus.BluetoothOff || status is GloveStatus.NoBluetooth,

@@ -5,6 +5,7 @@ import io.github.shadowwolff456tech.gripwise.glove.GloveFrame
 import io.github.shadowwolff456tech.gripwise.glove.WristState
 import io.github.shadowwolff456tech.gripwise.processing.LiveReading
 import io.github.shadowwolff456tech.gripwise.processing.SessionEngine
+import io.github.shadowwolff456tech.gripwise.processing.Sensitivity
 import io.github.shadowwolff456tech.gripwise.processing.evaluate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -37,7 +38,7 @@ class SessionEngineTest {
     }
 
     @Test fun shortSlipIsForgivenLongSlipRestarts() {
-        val e = SessionEngine(glides, graceMs = 800)
+        val e = SessionEngine(glides, sensitivity = Sensitivity.High) // 800 ms grace
         repeat(5) { e.tick(200, ideal(e), false) }
         val left = e.holdLeftMs
         repeat(4) { e.tick(200, reading(95f), false) } // 800 ms out: still inside grace
@@ -96,5 +97,39 @@ class SessionEngineTest {
             while (!e.roundDone && guard++ < 5000) e.tick(200, ideal(e), false)
             assertTrue("${ex.id} did not finish", e.roundDone)
         }
+    }
+
+    @Test fun lowSensitivityKeepsTheHoldThroughSmallWobbles() {
+        // Straight hand: zone 0..15 %. Low gives +10 % slack once the hold has started.
+        val e = SessionEngine(glides, sensitivity = Sensitivity.Low)
+        assertNull(e.tick(200, reading(5f), false))
+        assertTrue(e.holding)
+        val left = e.holdLeftMs
+        e.tick(200, reading(22f), false) // past the edge but inside the slack: still counting
+        assertEquals(left - 200, e.holdLeftMs)
+        assertTrue(e.evaluateNow(reading(22f)).allOk)
+    }
+
+    @Test fun slackOnlyAppliesOnceTheHoldHasStarted() {
+        val e = SessionEngine(glides, sensitivity = Sensitivity.Low)
+        e.tick(200, reading(22f), false) // never entered the real zone
+        assertFalse(e.holding)
+        assertEquals(e.holdMs, e.holdLeftMs)
+    }
+
+    @Test fun highSensitivityHasNoSlack() {
+        val e = SessionEngine(glides, sensitivity = Sensitivity.High)
+        e.tick(200, reading(5f), false)
+        assertFalse(e.evaluateNow(reading(17f)).allOk)
+    }
+
+    @Test fun lowSensitivityGivesLongerGrace() {
+        val e = SessionEngine(glides, sensitivity = Sensitivity.Low)
+        repeat(3) { e.tick(200, ideal(e), false) }
+        val left = e.holdLeftMs
+        repeat(10) { e.tick(200, reading(95f), false) } // 2 s out: inside Low's grace
+        assertEquals(left, e.holdLeftMs)
+        e.tick(200, reading(95f), false)
+        assertEquals(e.holdMs, e.holdLeftMs)
     }
 }
