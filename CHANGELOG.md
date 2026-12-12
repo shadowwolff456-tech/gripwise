@@ -5,6 +5,12 @@ The release workflow publishes each version's section below as its GitHub releas
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-12
+
+### Added
+
+- **Tracking sensitivity:** a new Low / Medium / High setting in Profile for how strictly a held pose is judged. It sets how smooth the bend bars are, how far a finger (%) or the wrist (degrees) may drift past the zone edge once a hold has started, and how long you can be out of the zone before the hold restarts. Getting into a pose still needs the real zone. Low: ±10 %, ±8°, 2 s. Medium (the new default): ±5 %, ±4°, 1.2 s. High keeps the old behaviour: no slack, 0.8 s.
+
 ### Changed
 
 - **Glove firmware:** each finger is now the average of 16 ADC readings with a 25-count deadband, so readings stop flickering when the hand is still. ADC is set explicitly to 12-bit, 11 dB (the same range as before, so saved calibrations still work). The glove now sends a line about every 170 ms instead of 400 ms, so the bars react faster. The output format is unchanged, so the app reads it as before.
